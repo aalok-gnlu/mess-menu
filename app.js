@@ -2,67 +2,102 @@
 'use strict';
 const M=MessMenu,$=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let selected=M.indiaKey(),weekStart=M.addDays(selected,-((M.dayNumber(selected)+6)%7)),featured=null;
+const display=s=>String(s).replaceAll(' OR ',' or ');
+const fmt=(key,opts)=>new Intl.DateTimeFormat('en-IN',{...opts,timeZone:'UTC'}).format(new Date(key+'T12:00:00Z'));
+const reduced=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
+const weekOf=key=>M.addDays(key,-((M.dayNumber(key)+6)%7));
+const symbols=['☀','◒','◐','☾'];
+let selected=M.indiaKey(),weekStart=weekOf(selected),renderedToday=selected;
 const opened=new Map();
-const format=(key,options)=>new Intl.DateTimeFormat('en-IN',{...options,timeZone:'UTC'}).format(new Date(key+'T12:00:00Z'));
-const plate=`<div class="plate-art"><svg viewBox="0 0 300 300" role="img" aria-label="Hand-drawn plate, fork and steaming bowl"><circle cx="150" cy="150" r="108" fill="#f2efe4" stroke="#263c31" stroke-width="2" stroke-dasharray="3 5"/><circle cx="150" cy="150" r="82" fill="none" stroke="#b94735" stroke-width="1.5"/><path d="M30 73v43m-9-43v26q0 15 9 17t9-17V73m-9 60v91M270 73v151m0-151c-26 0-26 61 0 61" fill="none" stroke="#181d2b" stroke-width="4" stroke-linecap="round"/><path d="M114 157q36-45 72 0v27h-72Zm17-14c-9-11 8-15 0-27m25 27c-9-11 8-15 0-27m22 27c-9-11 8-15 0-27M125 184v8m50-8v8" fill="none" stroke="#345449" stroke-width="3" stroke-linecap="round"/><path d="M128 168h44" stroke="#b94735" stroke-width="3"/></svg></div>`;
-const clock='<svg class="clock-icon" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8"/><path d="M10 5v5l4 2"/></svg>';
-function credits(photo){return `<a href="${esc(photo.source)}" target="_blank" rel="noopener">${esc(photo.author)} · ${esc(photo.license)}</a>`;}
-function shortDish(r){return r.items[0].split(/\s+OR\s+/)[0].trim();}
-function imageMarkup(r,cls=''){return r.photo?`<img class="${cls}" src="${esc(r.photo.url)}" alt="Illustrative ${esc(r.photo.dish||shortDish(r))}" loading="lazy" decoding="async" referrerpolicy="no-referrer">`:'';}
-function getFeatured(rows){
- if(featured!==null)return featured;const now=Date.now(),running=rows.findIndex(r=>now>=r.startMs&&now<r.endMs);if(running>=0)return running;
- const next=rows.findIndex(r=>now<r.startMs);return next<0?3:next;
+function theme(value){
+ document.documentElement.dataset.theme=value;
+ $('theme').setAttribute('aria-label',value==='dark'?'Switch to light theme':'Switch to dark theme');
+ $('theme').title=$('theme').getAttribute('aria-label');
+ document.querySelector('meta[name=theme-color]').content=value==='dark'?'#1e211d':'#f5f2e9';
 }
-function renderCalendar(){
- const today=M.indiaKey();$('week-label').textContent=`${format(weekStart,{day:'numeric',month:'short'})} — ${format(M.addDays(weekStart,6),{day:'numeric',month:'short',year:'numeric'})}`;
- $('selected-day').textContent=(selected===today?'Today · ':'')+format(selected,{weekday:'long',day:'numeric',month:'short'});$('day-strip').replaceChildren();
+let preference;
+try{preference=localStorage.getItem('mess-theme');}catch(e){}
+theme(preference==='dark'||preference==='light'?preference:matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');
+$('theme').onclick=()=>{const v=document.documentElement.dataset.theme==='dark'?'light':'dark';theme(v);try{localStorage.setItem('mess-theme',v);}catch(e){}};
+function label(r){
+ if(r.beforeMenu||r.expired)return 'Unverified';
+ if(r.key!==M.indiaKey())return r.key<M.indiaKey()?'Past date':'Scheduled';
+ const s=M.status(r).text;
+ return s==='Stopped Serving'?'Closed':s==='Serving Now'?'Serving now':s==='Upcoming'?'Upcoming':s;
+}
+function choose(rows){
+ if(selected!==M.indiaKey())return 0;
+ const now=Date.now(),i=rows.findIndex(r=>now<r.endMs);
+ return i<0?3:i;
+}
+function dateControls(){
+ const today=M.indiaKey();
+ $('relative-day').textContent=selected===today?'Today':selected===M.addDays(today,1)?'Tomorrow':selected===M.addDays(today,-1)?'Yesterday':fmt(selected,{month:'long',year:'numeric'});
+ $('selected-day').textContent=fmt(selected,{weekday:'long'})+', '+Number(selected.slice(-2));
+ $('week-label').textContent=fmt(weekStart,{day:'numeric',month:'short'})+' – '+fmt(M.addDays(weekStart,6),{day:'numeric',month:'short',year:'numeric'});
+ $('day-strip').innerHTML='';
  for(let i=0;i<7;i++){
-  const key=M.addDays(weekStart,i),b=document.createElement('button');b.type='button';b.className='docket-day'+(key===today?' is-today':'');
-  b.setAttribute('aria-pressed',String(key===selected));b.setAttribute('aria-label',format(key,{weekday:'long',day:'numeric',month:'long'})+(key===today?', today':''));
-  b.innerHTML=`<span>${esc(format(key,{weekday:'short'}))}</span><b>${Number(key.slice(-2))}</b>`;
-  b.onclick=()=>{selected=key;featured=null;render();};$('day-strip').append(b);
+  const key=M.addDays(weekStart,i),button=document.createElement('button');
+  button.type='button';button.className='day'+(key===today?' is-today':'');button.setAttribute('aria-pressed',String(key===selected));button.setAttribute('aria-label',fmt(key,{weekday:'long',day:'numeric',month:'long',year:'numeric'})+(key===today?', today':''));
+  button.innerHTML='<span>'+esc(fmt(key,{weekday:'short'}))+'</span><b>'+Number(key.slice(-2))+'</b>';
+  button.onclick=()=>{selected=key;render();$('day-strip').querySelector('[aria-pressed=true]').focus({preventScroll:true});};
+  $('day-strip').append(button);
  }
 }
-function renderWeek(){
- $('week-body').innerHTML=Array.from({length:7},(_,i)=>{
-  const key=M.addDays(weekStart,i),meals=[0,1,2,3].map(m=>M.meal(key,m));
-  return `<article class="week-entry" aria-current="${key===selected}"><button type="button" data-date="${key}" aria-label="Show menu for ${esc(format(key,{weekday:'long',day:'numeric',month:'long'}))}"><span class="week-date">${esc(format(key,{weekday:'long',day:'numeric',month:'short'}))}<span>${key===M.indiaKey()?'TODAY':'DOCKET '+String(i+1).padStart(2,'0')}</span></span><span class="week-food">${meals.map(r=>`<b>${esc(r.mealName)}:</b> ${esc(r.items[0].replaceAll(' OR ',' or '))}`).join('　·　')}</span></button></article>`;
- }).join('');
- $('week-body').querySelectorAll('[data-date]').forEach(b=>b.onclick=()=>{selected=b.dataset.date;featured=null;showWeek(false);render();window.scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});});
+function notices(rows){
+ const r=rows[0],src=M.data.source,messages=M.notices(selected).map(n=>({title:'Notice',text:n.text}));
+ if(r.expired)messages.unshift({title:'Out of date',text:'Last verified menu expired '+fmt(src.validThrough,{day:'numeric',month:'short',year:'numeric'})+'. Showing the last published schedule, not a confirmed menu.',expired:true});
+ if(r.beforeMenu)messages.unshift({title:'Historical date',text:'This date is before the available menu took effect on '+fmt(src.effectiveFrom,{day:'numeric',month:'short',year:'numeric'})+'.',expired:true});
+ $('alerts').innerHTML=messages.map(n=>'<div class="alert '+(n.expired?'expired':'')+'"><strong>'+esc(n.title)+'</strong><span>'+esc(n.text)+'</span></div>').join('');
 }
-function renderSpotlight(rows,f){
- $('spotlight').dataset.meal=String(f);const r=rows[f],status=M.status(r),alternatives=r.items[0].split(/\s+OR\s+/).slice(1),serving=status.text==='Serving Now';
- const caption=r.photo?`${credits(r.photo)} · illustrative photograph`:'A hand-drawn exhibit for a dish without a photograph.';
- const lead=['First sitting','Second sitting','Intermission','Final sitting'][f];
- $('spotlight').innerHTML=`<figure class="spot-photo ${r.photo?'':'no-photo'}"><div class="photo-frame">${r.photo?imageMarkup(r).replace('loading="lazy"','loading="eager" fetchpriority="high"'):plate}</div><div class="photo-stamp" aria-hidden="true">EXHIBIT<br><b>A</b> · GNLU</div><figcaption>${caption}</figcaption></figure><div class="spot-copy"><span class="live-label ${serving?'serving':''}"><span class="status-dot" aria-hidden="true"></span>${esc(status.text)} · ${esc(r.mealName)}</span><p class="meal-kicker">${lead} · ${clock} ${esc(r.timeStr)}</p><h2>${esc(shortDish(r))}</h2>${alternatives.length?`<p class="alternatives">Other dishes on the same charge: ${esc(alternatives.join(' or '))}</p>`:''}<p class="case-caption">The featured matter before the GNLU mess today.</p><a class="menu-jump" href="#meal-${f}">Read the full order <span aria-hidden="true">↘</span></a></div>`;
- $('spotlight').querySelector('.menu-jump').onclick=()=>{const d=$('meal-'+f);d.open=true;opened.set(selected+'-'+f,true);};
+function feature(rows){
+ const f=choose(rows),r=rows[f],status=label(r),isToday=selected===M.indiaKey(),current=isToday&&Date.now()>=r.startMs&&Date.now()<r.endMs,ended=isToday&&Date.now()>=r.endMs;
+ const heading=isToday?(current?(r.expired||r.beforeMenu?'Scheduled now':'Serving now'):ended?'Last sitting':'Next sitting'):'First sitting';
+ const photo=r.photo?'<img src="'+esc(r.photo.url)+'" alt="Illustrative '+esc(r.photo.dish||display(r.items[0]))+'" decoding="async" referrerpolicy="no-referrer"><a class="photo-credit" href="image-credits.html" title="Photograph attribution">Photo credits ↗</a>':'';
+ $('spotlight').dataset.meal=String(f);
+ $('spotlight').innerHTML='<div class="feature-picture"><div class="plate" aria-hidden="true">'+symbols[f]+'</div>'+photo+'</div><div class="feature-body"><div class="feature-meta"><strong><span class="live-dot"></span>'+esc(heading)+'</strong><span>'+esc(r.mealName)+'</span></div><h2>'+esc(display(r.items[0]))+'</h2><p class="feature-time">'+esc(r.timeStr)+(status==='Unverified'?' · unverified':'')+'</p><p class="feature-preview">'+esc(r.items.slice(1,3).map(display).join(' · '))+'</p><button type="button" class="feature-action">See full '+esc(r.mealName.toLowerCase())+' <span aria-hidden="true">↓</span></button></div>';
+ const image=$('spotlight').querySelector('img');
+ if(image){const hide=()=>{image.remove();$('spotlight').querySelector('.photo-credit')?.remove();};image.addEventListener('error',hide,{once:true});if(image.complete&&!image.naturalWidth)hide();}
+ $('spotlight').querySelector('.feature-action').onclick=()=>{const d=$('meal-'+f);d.open=true;opened.set(selected+'-'+f,true);d.scrollIntoView({behavior:reduced()?'auto':'smooth',block:'nearest'});d.querySelector('summary').focus({preventScroll:true});};
 }
-function renderMeals(rows,f){
+function meals(rows){
  $('meal-list').innerHTML=rows.map(r=>{
-  const key=selected+'-'+r.m,open=opened.has(key)?opened.get(key):r.m===f,status=M.status(r),preview=r.items[0].replaceAll(' OR ',' or ');
-  return `<details class="meal-card" id="meal-${r.m}" ${open?'open':''}><summary><span class="meal-top"><span class="meal-number">§ 0${r.m+1}</span><span class="meal-name">${esc(r.mealName)}</span><span class="meal-state" data-status="${r.m}">${esc(status.text)}</span></span><span class="meal-main">${imageMarkup(r,'meal-thumb')}<span class="meal-title-wrap"><h3>${esc(preview)}</h3><span class="time">${esc(r.timeStr)}</span></span><span class="expand" aria-hidden="true">+</span></span></summary><div class="meal-content"><p>THE FULL ORDER</p><ul>${r.items.map(item=>`<li>${esc(item.replaceAll(' OR ',' or '))}</li>`).join('')}</ul>${r.suspended.length?'<p class="suspended">Egg and non-veg items are suspended for this date. No replacements were specified.</p>':''}${r.photo?`<span class="photo-link">Photographic source: ${credits(r.photo)}</span>`:''}</div></details>`;
+  const status=label(r),key=selected+'-'+r.m,open=opened.get(key)===true;
+  return '<details class="meal-card" id="meal-'+r.m+'" '+(open?'open':'')+'><summary><span class="meal-symbol" aria-hidden="true">'+symbols[r.m]+'</span><span><span class="meal-name">'+esc(r.mealName)+'<span class="state '+(status==='Serving now'?'serving':'')+'" data-status="'+r.m+'">'+esc(status)+'</span></span><span class="meal-dish">'+esc(display(r.items[0]))+'</span><span class="meal-time">'+esc(r.timeStr)+'</span></span><span class="expand" aria-hidden="true">+</span></summary><div class="meal-content"><ul>'+r.items.map(i=>'<li>'+esc(display(i))+'</li>').join('')+'</ul>'+(r.suspended.length?'<p class="suspended">Egg and non-veg items were suspended on this date. No replacements were specified.</p>':'')+'</div></details>';
  }).join('');
- rows.forEach(r=>{const element=$('meal-'+r.m),key=selected+'-'+r.m;element.addEventListener('toggle',()=>opened.set(key,element.open));});
+ rows.forEach(r=>{const node=$('meal-'+r.m),key=selected+'-'+r.m;node.addEventListener('toggle',()=>opened.set(key,node.open));});
 }
-function wireImageFallbacks(){
- document.querySelectorAll('.spot-photo img,.meal-thumb').forEach(img=>img.addEventListener('error',()=>{
-  if(img.classList.contains('meal-thumb'))img.hidden=true;else{const frame=img.parentElement,figure=frame.parentElement;frame.innerHTML=plate;figure.classList.add('no-photo');}
- },{once:true}));
+function week(){
+ $('week-title').textContent='Week of '+fmt(weekStart,{day:'numeric',month:'short'});
+ $('week-body').innerHTML=Array.from({length:7},(_,i)=>{
+  const k=M.addDays(weekStart,i),rows=[0,1,2,3].map(m=>M.meal(k,m));
+  return '<article class="week-entry" aria-current="'+(k===selected)+'"><button type="button" data-date="'+k+'" aria-label="See full menu for '+esc(fmt(k,{weekday:'long',day:'numeric',month:'long'}))+'"><span class="week-date">'+esc(fmt(k,{weekday:'short',day:'numeric',month:'short'}))+'<small>'+(k===M.indiaKey()?'Today':rows[0].expired||rows[0].beforeMenu?'Unverified':'View day')+'</small></span><span class="week-food">'+rows.map(r=>'<span><b>'+esc(r.mealName)+'</b>'+esc(display(r.items[0]))+'</span>').join('')+'</span></button></article>';
+ }).join('');
+ $('week-body').querySelectorAll('[data-date]').forEach(b=>b.onclick=()=>{selected=b.dataset.date;showWeek(false);render();$('day-strip').querySelector('[aria-pressed=true]').focus({preventScroll:true});window.scrollTo({top:0,behavior:reduced()?'auto':'smooth'});});
 }
 function render(){
- const rows=[0,1,2,3].map(m=>M.meal(selected,m)),f=getFeatured(rows),messages=M.notices(selected).map(n=>({text:n.text}));
- if(rows[0].expired)messages.unshift({text:'This menu’s four-week period ended on 26 October. Showing the last published schedule until a new one arrives.',expired:true});
- if(rows[0].beforeMenu)messages.unshift({text:'This date is before the menu that took effect on 29 September. The dishes below belong to that later schedule.',expired:true});
- $('alerts').innerHTML=messages.map(n=>`<div class="alert ${n.expired?'expired':''}">${esc(n.text)}</div>`).join('');
- renderCalendar();renderWeek();renderSpotlight(rows,f);renderMeals(rows,f);wireImageFallbacks();
- $('source-note').textContent='The latest full committee menu was received on 28 September, effective 29 September 2026 for four weeks, through 26 October. Later notices appear here on the dates they apply.';
+ const rows=[0,1,2,3].map(m=>M.meal(selected,m));
+ dateControls();notices(rows);feature(rows);meals(rows);week();
+ const s=M.data.source;
+ $('source-note').textContent='Committee menu received '+fmt(s.received,{day:'numeric',month:'long',year:'numeric'})+'. Effective '+fmt(s.effectiveFrom,{day:'numeric',month:'long',year:'numeric'})+' through '+fmt(s.validThrough,{day:'numeric',month:'long',year:'numeric'})+'. Dated notices appear when applicable.';
 }
-function showWeek(show){$('week-panel').hidden=!show;$('week-toggle').setAttribute('aria-expanded',String(show));if(show)$('week-panel').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'});}
-$('week-toggle').onclick=()=>showWeek($('week-panel').hidden);$('week-close').onclick=()=>{showWeek(false);$('week-toggle').focus();};
-$('prev-week').onclick=()=>{selected=M.addDays(selected,-7);weekStart=M.addDays(weekStart,-7);featured=null;render();};
-$('next-week').onclick=()=>{selected=M.addDays(selected,7);weekStart=M.addDays(weekStart,7);featured=null;render();};
-$('today').onclick=()=>{selected=M.indiaKey();weekStart=M.addDays(selected,-((M.dayNumber(selected)+6)%7));featured=null;render();};
-setInterval(()=>{if(document.hidden)return;const rows=[0,1,2,3].map(m=>M.meal(selected,m));document.querySelectorAll('[data-status]').forEach(el=>{el.textContent=M.status(rows[Number(el.dataset.status)]).text;});const f=getFeatured(rows),stamp=$('spotlight').querySelector('.live-label');if($('spotlight').dataset.meal!==String(f)){if(!$('spotlight').contains(document.activeElement)){renderSpotlight(rows,f);wireImageFallbacks();}}else if(stamp){const status=M.status(rows[f]);stamp.classList.toggle('serving',status.text==='Serving Now');stamp.innerHTML=`<span class="status-dot" aria-hidden="true"></span>${esc(status.text)} · ${esc(rows[f].mealName)}`;}},30000);
+function showWeek(show){
+ $('week-panel').hidden=!show;$('week-toggle').setAttribute('aria-expanded',String(show));
+ if(show)$('week-panel').scrollIntoView({behavior:reduced()?'auto':'smooth',block:'start'});
+}
+$('week-toggle').onclick=()=>showWeek($('week-panel').hidden);
+$('week-close').onclick=()=>{showWeek(false);$('week-toggle').focus();};
+$('prev-week').onclick=()=>{selected=M.addDays(selected,-7);weekStart=M.addDays(weekStart,-7);render();};
+$('next-week').onclick=()=>{selected=M.addDays(selected,7);weekStart=M.addDays(weekStart,7);render();};
+$('today').onclick=()=>{selected=M.indiaKey();weekStart=weekOf(selected);render();};
+setInterval(()=>{
+ if(document.hidden)return;
+ const today=M.indiaKey();
+ if(renderedToday!==today){if(selected===renderedToday){selected=today;weekStart=weekOf(today);}renderedToday=today;render();return;}
+ const rows=[0,1,2,3].map(m=>M.meal(selected,m));
+ document.querySelectorAll('[data-status]').forEach(el=>{const s=label(rows[Number(el.dataset.status)]);el.textContent=s;el.classList.toggle('serving',s==='Serving now');});
+ const f=choose(rows),current=rows[f],now=Date.now(),heading=selected===today?(now>=current.startMs&&now<current.endMs?(current.expired||current.beforeMenu?'Scheduled now':'Serving now'):now>=current.endMs?'Last sitting':'Next sitting'):'First sitting';
+ if(!$('spotlight').contains(document.activeElement)&&($('spotlight').dataset.meal!==String(f)||!$('spotlight').querySelector('.feature-meta strong').textContent.includes(heading)))feature(rows);
+},30000);
 render();
 })();

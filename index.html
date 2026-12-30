@@ -1,34 +1,49 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#171b1b"><meta name="description" content="The GNLU mess menu, served fresh each day."><title>Mess, Set. · GNLU</title>
-<link rel="icon" href="images/bowl.svg" type="image/svg+xml"><link rel="stylesheet" href="app.css">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#f5f2e9">
+<meta name="description" content="Your daily GNLU mess menu and meal timings.">
+<title>Mess, Set. — GNLU</title>
+<link rel="icon" href="images/bowl.svg" type="image/svg+xml">
+<link rel="stylesheet" href="app.css?v=3">
 </head>
 <body>
-<a class="skip" href="#daily-menu">Skip to today's menu</a>
-<div class="stage-noise" aria-hidden="true"></div>
-<header class="topline"><a class="wordmark" href="./"><img src="images/bowl.svg" alt="" width="34" height="34"><span>GNLU <b>MESS</b></span></a><span class="topline-note"><i></i> GANDHINAGAR, INDIA <span>·</span> DAILY SERVICE</span><button id="week-toggle" aria-expanded="false" aria-controls="week-panel">THE WHOLE WEEK <span aria-hidden="true">↗</span></button></header>
-<main>
-<section class="hero" aria-labelledby="cover-title">
- <div class="hero-meta"><span>GOOD FOOD. QUESTIONABLE TIMETABLES.</span><span>23° 13′ N / 72° 41′ E</span></div>
- <div class="hero-copy"><p class="eyebrow">THE CAMPUS MENU, MADE TANGIBLE</p><h1 id="cover-title">Mess,<br><em>set.</em></h1><p class="hero-intro">Four sittings. One very important question.<br><strong>What’s on the tray today?</strong></p><a class="scroll-cue" href="#daily-menu"><span>SCROLL TO SEE WHAT’S COOKING</span><b aria-hidden="true">↓</b></a></div>
- <div class="orbit orbit-one" aria-hidden="true">FRESHLY FILED · GNLU MESS · MADE FOR HUNGRY MINDS · </div>
- <div class="orbit orbit-two" aria-hidden="true"><span>01</span> DAILY SPECIAL <span>✳</span> GANDHINAGAR <span>✳</span></div>
- <div class="scene" id="dish-scene" aria-label="Today's featured meal displayed on a floating, three-dimensional dinner plate">
-  <div class="scene-glow"></div><div class="scene-shadow"></div><div class="tray"><div class="tray-rim"><div class="tray-well"><div class="tray-food" id="spotlight"></div><div class="tray-glint"></div></div></div><div class="tray-foot"></div></div>
-  <div class="scene-garnish garnish-a" aria-hidden="true">✳</div><div class="scene-garnish garnish-b" aria-hidden="true">✦</div>
-  <svg class="scene-spoon" viewBox="0 0 290 90" fill="none" aria-hidden="true"><path d="M73 49c-17-16-17-31-2-36 19-6 42 8 35 27-6 17-24 17-33 9Zm15-4 154 27" stroke="currentColor" stroke-width="5" stroke-linecap="round"/><path d="m214 70 31 8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-  <span class="scene-label label-top">THE DAILY SPECIAL <i>✳</i></span><span class="scene-label label-bottom">SERVED WITH A SIDE OF DEADLINES</span>
- </div>
- <div class="hero-index"><span>AN UNOFFICIAL GNLU PROJECT</span><span>NO. <b>01</b> <i>—</i> ALWAYS HUNGRY</span></div>
+<a class="skip" href="#daily-menu">Skip to meal menu</a>
+<header class="topbar shell">
+  <a class="brand" href="./" aria-label="Mess, Set. home"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span><span>mess<span class="brand-accent">,</span> set<span class="brand-accent">.</span><small>GNLU MESS MENU</small></span></a>
+  <div class="top-actions"><button class="icon-button" id="theme" type="button" aria-label="Switch colour theme" title="Switch colour theme"><span aria-hidden="true">◐</span></button><button id="week-toggle" class="week-button" type="button" aria-expanded="false" aria-controls="week-panel">Week <span aria-hidden="true">↗</span></button></div>
+</header>
+<main class="shell">
+<section class="calendar" aria-labelledby="selected-day">
+  <div class="date-head">
+    <div><p id="relative-day" class="eyebrow"></p><h1 id="selected-day"></h1><p id="week-label" class="week-range"></p></div>
+    <div class="calendar-controls"><button id="prev-week" class="icon-button" aria-label="Previous week">‹</button><button id="today" type="button">Today</button><button id="next-week" class="icon-button" aria-label="Next week">›</button></div>
+  </div>
+  <nav id="day-strip" class="day-strip" aria-label="Choose a day"></nav>
 </section>
-<section class="calendar" aria-label="Choose a menu date"><div class="calendar-heading"><div><span class="eyebrow">PICK YOUR DAY</span><h2 id="selected-day"></h2></div><div class="calendar-controls"><button id="prev-week" aria-label="Previous week">←</button><button id="today">TODAY</button><button id="next-week" aria-label="Next week">→</button></div></div><div class="calendar-range" id="week-label"></div><nav id="day-strip" class="day-strip" aria-label="Days of this week"></nav></section>
 <div id="alerts" class="alerts" aria-live="polite"></div>
-<section id="week-panel" class="week-panel" hidden aria-labelledby="week-title"><div class="week-heading"><span class="eyebrow">THE LINEUP</span><button id="week-close" aria-label="Close weekly menu">CLOSE ×</button><h2 id="week-title">Seven days, coming right up.</h2></div><div id="week-body" class="week-roll"></div><p class="fineprint">Slash-separated dishes are alternatives. The committee did not specify which week they rotate.</p></section>
-<section id="daily-menu" class="daily-menu"><header class="section-heading"><div><span class="eyebrow">THE REST OF THE LINEUP</span><h2>Pick a sitting.<br><em>Open the lid.</em></h2></div><p class="menu-annotation">Four chances<br>to get fed <span>↘</span></p></header><div id="meal-list" class="meal-list"></div></section>
-<section class="colophon"><span class="colophon-mark" aria-hidden="true">✳</span><div><span class="eyebrow">A QUICK NOTE FROM THE KITCHEN</span><p id="source-note"></p><p>“Or” means a listed alternative. Photographs are illustrative, not evidence of the exact serving.</p><p class="fineprint">Weekday/weekend timings follow the previous website's schedule. Dated committee notices take priority. Portions and nutrition were not supplied.</p><a href="image-credits.html">PHOTO CREDITS &amp; SOURCES ↗</a></div></section>
+<section id="week-panel" class="week-panel" hidden aria-labelledby="week-title">
+  <div class="section-title"><h2 id="week-title">The week ahead</h2><button id="week-close" class="icon-button" aria-label="Close weekly menu">×</button></div>
+  <div id="week-body" class="week-roll"></div>
+  <p class="fineprint">Listed alternatives rotate; specific dates were not provided.</p>
+</section>
+<div class="menu-layout">
+  <section class="feature" aria-label="Featured meal" id="spotlight"></section>
+  <section id="daily-menu" class="daily-menu" aria-labelledby="menu-title">
+    <div class="section-title"><h2 id="menu-title">On the menu</h2><span>All times IST</span></div>
+    <div id="meal-list"></div>
+  </section>
+</div>
+<details class="source-details">
+  <summary>Menu information <span aria-hidden="true">+</span></summary>
+  <p id="source-note"></p><p>Alternatives are shown as “or”. The timings follow the previous schedule unless a dated committee notice applies. Photos are representative, not the actual serving.</p>
+  <a href="image-credits.html">Photo credits & sources ↗</a>
+</details>
 </main>
-<footer><a class="footer-wordmark" href="./">GNLU MESS CLUB</a><span>Unofficial student project · Times in IST</span><a href="https://github.com/aalok-gnlu/mess-menu" target="_blank" rel="noopener">MADE BY THE MESS ↗</a></footer>
-<noscript><p class="no-js">This menu uses JavaScript to show date-specific dishes and notices. <a href="menu-data.js">The source data is here.</a></p></noscript>
-<script src="menu-data.js"></script><script src="menu-core.js"></script><script src="app.js"></script><script src="scene.js"></script>
-</body></html>
+<footer class="shell"><span>Made for GNLU. By a student.</span><a href="https://github.com/aalok-gnlu/mess-menu" target="_blank" rel="noopener">Unofficial project ↗</a></footer>
+<noscript><p class="shell">JavaScript is required to select dates. <a href="menu-data.js">View the source menu.</a></p></noscript>
+<script src="menu-data.js"></script><script src="menu-core.js"></script><script src="app.js?v=3"></script>
+</body>
+</html>
