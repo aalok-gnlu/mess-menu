@@ -5,11 +5,11 @@ A minimal editorial menu journal for GNLU. The redesign puts date selection, the
 ## What the site does
 
 - A seven-day selector with previous/next week and return-to-today controls.
-- A featured meal based on India time and serving status, with a distinct unverified state for expired menus.
+- A featured meal based on India time and serving status, with schedule-only status for dates outside the verified menu period.
 - Four expandable meal menus and a whole-week view.
 - Date-scoped committee notices for food suspensions and temporary timings.
 - Representative dish photography in the feature with source and licence attribution, and a lightweight typographic fallback if a photo is missing or fails.
-- Explicit expiry warnings for an out-of-date menu.
+- Menu source and valid-through dates in the collapsible information section.
 
 All views share `menu-data.js`. `menu-core.js` handles dates, timings, notices and status; `app.js` renders the interface; `app.css` provides responsive styling. `image-credits.html` lists photographic attribution. The original emailed PDF is not published.
 
@@ -37,7 +37,7 @@ The old invented nutrition figures were removed. Recipes and portions were not s
 7. Run `node scripts/check-menu.cjs` and `node --check app.js`. Check mobile and desktop rendering, a failed image, date boundaries, weekly navigation and the expired-menu state in a browser when available.
 8. Commit and push to the GitHub Pages source branch. Verify the deployment before describing the live site as updated.
 
-After the stated validity period, the site continues to show the last schedule with an explicit warning. No automatic inbox scanning or future GitHub updates are configured by this repository.
+After the stated validity period, the site continues to show the last schedule with its validity dates available in Menu information. No automatic inbox scanning or future GitHub updates are configured by this repository.
 
 ## Obsolete assets
 
