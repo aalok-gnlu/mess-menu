@@ -1,15 +1,15 @@
 # Mess, Set. · GNLU Mess Menu
 
-A full rebuild of the original wheel and boxed menu as **Mess, Set.** The page opens on a floating, perspective-tilted stainless-steel thali, with real dish photography, hand-drawn spoon and garnish details, tactile lighting, grain, and pointer-reactive motion. The rest of the menu unfolds as a serving lineup rather than a dashboard of cards. Built in plain HTML, CSS, JavaScript and SVG; no build step or dependency installation.
+A minimal editorial menu journal for GNLU. The redesign puts date selection, the next scheduled meal and the four daily sittings on the first screen. It uses warm paper tones, ink typography, a compact representative photograph, and a persistent light/dark theme. Built in plain HTML, CSS and JavaScript; no build step or dependencies.
 
 ## What the site does
 
 - A seven-day selector with previous/next week and return-to-today controls.
-- A featured meal based on India time and serving status.
+- A featured meal based on India time and serving status, with schedule-only status for dates outside the verified menu period.
 - Four expandable meal menus and a whole-week view.
 - Date-scoped committee notices for food suspensions and temporary timings.
-- Real dish photography with source and licence attribution, plus original SVG art if a photo is missing or fails.
-- Explicit expiry warnings for an out-of-date menu.
+- Representative dish photography in the feature with source and licence attribution, and a lightweight typographic fallback if a photo is missing or fails.
+- Menu source and valid-through dates in the collapsible information section.
 
 All views share `menu-data.js`. `menu-core.js` handles dates, timings, notices and status; `app.js` renders the interface; `app.css` provides responsive styling. `image-credits.html` lists photographic attribution. The original emailed PDF is not published.
 
@@ -37,7 +37,7 @@ The old invented nutrition figures were removed. Recipes and portions were not s
 7. Run `node scripts/check-menu.cjs` and `node --check app.js`. Check mobile and desktop rendering, a failed image, date boundaries, weekly navigation and the expired-menu state in a browser when available.
 8. Commit and push to the GitHub Pages source branch. Verify the deployment before describing the live site as updated.
 
-After the stated validity period, the site continues to show the last schedule with an explicit warning. No automatic inbox scanning or future GitHub updates are configured by this repository.
+After the stated validity period, the site continues to show the last schedule with its validity dates available in Menu information. No automatic inbox scanning or future GitHub updates are configured by this repository.
 
 ## Obsolete assets
 
@@ -53,8 +53,8 @@ They have been left untouched so cleanup is optional. Keep `images/bowl.svg` and
 
 ## Design references
 
-The visual direction is an imagined, tactile mess-hall tabletop: a CSS-built steel tray with stacked rims, a recessed photo well, cast shadows, animated tilt, and original hand-drawn SVG utensils. Dish photographs come from the menu's attributed public sources; no generated food imagery is used. Day selection, weekly menu, notices, and meal expansion remain functional and keyboard accessible.
+The visual direction is a quiet campus menu journal: warm paper, editorial serif type, rules, compact meal summaries and a single representative photograph. Dish photographs come from the menu's attributed public sources. Day selection, weekly menu, notices, meal expansion and theme preferences are keyboard accessible.
 
 ## Checks
 
-`node scripts/check-menu.cjs` verifies all 28 unique slots, official Saturday dishes, India-time conversion, temporary timing and dietary boundaries, date arithmetic, expiry, and photo metadata. The redesign also passed a DOM smoke check for menu rendering, day/week controls, the weekly panel, temporary item filtering, expiry notices, returning to today, image failure fallback and internal anchors. The deployed page was visually inspected in Chrome after publication.
+`node scripts/check-menu.cjs` verifies all 28 unique slots, official Saturday dishes, India-time conversion, temporary timing and dietary boundaries, date arithmetic, expiry, and photo metadata. For visual changes, test the day/week controls, weekly panel, meal expansion, theme persistence, image failure fallback, and narrow mobile layouts in a browser before publishing.
